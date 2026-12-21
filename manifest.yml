@@ -1,0 +1,123 @@
+modules:
+  rovo:agent:
+    - key: triage-agent
+      name: Triage
+      description: Reads every open Jira issue, checks overloads and blockers, and hands you a ship briefing.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - Can we ship this sprint?
+        - What is blocking the release?
+        - Who is overloaded right now?
+        - Triage this project
+      actions:
+        - triage-project
+        - score-issue
+        - apply-triage
+      skills:
+        - triage-scoring
+  action:
+    - key: triage-project
+      name: Triage a project
+      function: triageProject
+      actionVerb: GET
+      description: |
+        Produces a prioritised ship briefing for a Jira project, with every open issue scored by risk.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key, for example ORB. Leave empty to use the project on screen.
+    - key: score-issue
+      name: Score one work item
+      function: scoreIssue
+      actionVerb: GET
+      description: |
+        Deep-dives one Jira work item: risk score with reasons, people involved, and assignee load.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key, for example ORB-12. Leave empty to use the
+            work item open on screen.
+    - key: apply-triage
+      name: Apply a triage decision
+      function: applyTriage
+      actionVerb: TRIGGER
+      description: |
+        Applies an approved triage decision: posts the briefing comment and sets priorities.
+      inputs:
+        commentTargetKey:
+          title: Comment target work item
+          type: string
+          required: false
+          description: Work item key to post the briefing summary comment on. Leave empty
+            to skip the comment.
+        summary:
+          title: Briefing summary
+          type: string
+          required: false
+          description: The briefing summary text to post as a comment.
+        priorityUpdates:
+          title: Priority updates
+          type: string
+          required: false
+          description: JSON array of {key, priority} pairs, for example
+            [{"key":"ORB-12","priority":"Highest"}].
+  rovo:skill:
+    - key: triage-scoring
+      source:
+        dir: skills/triage-scoring
+      dependencies:
+        tools:
+          - triage-project
+          - score-issue
+          - apply-triage
+  rovo:mcp:
+    - key: triage-mcp
+      name: Triage MCP
+      tools:
+        - triage-project
+        - score-issue
+  jira:projectPage:
+    - key: ship-briefing
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Ship Briefing
+  function:
+    - key: triageProject
+      handler: index.triageProject
+    - key: scoreIssue
+      handler: index.scoreIssue
+    - key: applyTriage
+      handler: index.applyTriage
+    - key: resolver
+      handler: resolvers/index.handler
+resources:
+  - key: agent-prompt
+    path: prompts
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-user
+    - read:jira-work
+    - write:jira-work
+    - read:graph:issue:jira
+    - read:graph:issue-status:jira
+    - read:graph:issue-comment:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:goal:atlassian
+    - storage:app
+app:
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: triage
+    description: Reads every open Jira issue, scores it by ship risk, and hands you a ship briefing.
+    keywords: ["jira-triage", "ship-readiness", "risk-scoring", "sprint"]
+  id: ari:cloud:ecosystem::app/dbe80e48-4189-419a-b5ee-8b48ff1f1b06

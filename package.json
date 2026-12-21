@@ -1,0 +1,21 @@
+{
+  "name": "triage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Triage — a Rovo agent that triages Jira work with full Teamwork Graph context",
+  "main": "src/index.js",
+  "scripts": {
+    "lint": "forge lint"
+  },
+  "author": "nala-tralala",
+  "license": "MIT",
+  "dependencies": {
+    "@forge/api": "8.4.0",
+    "@forge/bridge": "^7.4.0",
+    "@forge/kvs": "^2.1.3",
+    "@forge/react": "^12.6.0",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "type": "module"
+}
